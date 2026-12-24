@@ -142,7 +142,13 @@ async def clean_expired_payments():
 # ================= MAIN =================
 async def run_userbot():
     try:
-        await client.start()
+        # start() sessiya yo'q bo'lsa telefon raqam so'raydi, serverda esa kiritib bo'lmaydi
+        await client.connect()
+        if not await client.is_user_authorized():
+            raise RuntimeError(
+                "Userbot akkaunti ulanmagan: SESSION_STRING yoki session.session ni tekshiring"
+            )
+        await client.get_me()  # yangi xabarlar kela boshlashi uchun
 
         asyncio.create_task(clean_expired_payments())
 

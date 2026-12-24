@@ -1,6 +1,8 @@
 #helper.py
 
 
+import html
+import logging
 import sys
 import traceback
 from datetime import datetime, timedelta
@@ -10,17 +12,19 @@ from config import error_channel_id, channel_id
     
     
 async def send_error(error: Exception):
-    tb = "".join(traceback.format_exception(*sys.exc_info()))[-3800:]  # qisqartirish
+    tb = "".join(traceback.format_exception(*sys.exc_info()))[-2500:]  # qisqartirish
+    message = html.escape(str(error)[:500])
+    tb = html.escape(tb)
     text = (
         f"⚠️ <b>Xatolik yuz berdi!</b>\n\n"
         f"<b>Xatolik turi:</b> <code>{type(error).__name__}</code>\n"
-        f"<b>Xabar:</b> <code>{error}</code>\n\n"
+        f"<b>Xabar:</b> <code>{message}</code>\n\n"
         f"<b>Traceback:</b>\n<code>{tb}</code>"
     )
     try:
         await bot.send_message(error_channel_id, text)
     except Exception as e:
-        print("❌ Xatolikni yuborishda muammo:", e)
+        logging.error("❌ Xatolikni yuborishda muammo: %s", e)
         
         
 

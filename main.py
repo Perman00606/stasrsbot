@@ -3,6 +3,9 @@
 
 import asyncio
 import logging
+import os
+
+import aiohttp
 
 from loader import bot, dp
 
@@ -30,11 +33,27 @@ dp.include_router(sell_stars.user_router)
 
 
 
+async def keep_awake():
+    # Render bepul tarifi 15 daqiqa tashqi so'rov bo'lmasa servisni uxlatadi
+    url = os.getenv("RENDER_EXTERNAL_URL")
+    if not url:
+        return
+    while True:
+        await asyncio.sleep(600)
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
+                async with session.get(url) as response:
+                    await response.read()
+        except Exception as e:
+            logging.warning("keep_awake: %s", e)
+
+
 async def main():
     await create_table()
 
     asyncio.create_task(run_userbot())
     asyncio.create_task(order_updater())
+    keeper = asyncio.create_task(keep_awake())
 
     await dp.start_polling(bot)
 
