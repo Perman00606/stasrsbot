@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: starsbot
+    runtime: python
+    plan: free
+    region: frankfurt
+    autoDeploy: false
+    buildCommand: pip install -r requirements.txt
+    startCommand: mkdir -p /tmp/web; if [ -f /etc/secrets/session.session ]; then cp /etc/secrets/session.session .; fi; python -m http.server $PORT -d /tmp/web & exec python main.py < /dev/null
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: BOT_TOKEN
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: API_KEY
+        sync: false
+      - key: API_ID
+        sync: false
+      - key: API_HASH
+        sync: false
+      - key: KARTA
+        sync: false
+      - key: FIO
+        sync: false
+      - key: VISA
+        sync: false
