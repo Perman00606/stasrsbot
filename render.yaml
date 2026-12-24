@@ -26,3 +26,5 @@ services:
         sync: false
       - key: VISA
         sync: false
+      - key: SESSION_STRING
+        sync: false

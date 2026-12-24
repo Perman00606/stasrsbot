@@ -1,10 +1,11 @@
 #avtopay.py
 
-import re, time
+import os, re, time
 import asyncio
 from telethon import TelegramClient, events
 from telethon.errors import UsernameNotOccupiedError, UsernameInvalidError
 from telethon.tl.types import User
+from telethon.sessions import StringSession
 from loader import bot
 from database.requests import add_payment
 from texts.user import msg23, msg24
@@ -12,7 +13,8 @@ from config import waiting_payments, API_ID as api_id, API_HASH as api_hash, bot
 from helper import send_error
 
 
-client = TelegramClient("session", api_id, api_hash)
+session_string = os.getenv("SESSION_STRING", "").strip()
+client = TelegramClient(StringSession(session_string) if session_string else "session", api_id, api_hash)
 
 # CHEK USERNAME
 
