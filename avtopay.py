@@ -8,7 +8,7 @@ from telethon.tl.types import User
 from loader import bot
 from database.requests import add_payment
 from texts.user import msg23, msg24
-from config import waiting_payments, API_ID as api_id, API_HASH as api_hash, bot_username
+from config import waiting_payments, API_ID as api_id, API_HASH as api_hash, bot_username, KARTA
 from helper import send_error
 
 
@@ -45,7 +45,7 @@ def extract_payment_amount(text: str) -> int:
 
         card_last4 = card_match.group(1)
 
-        if card_last4 != "3086":
+        if card_last4 != re.sub(r"\D", "", KARTA or "")[-4:]:
             return 0
 
         match = re.search(r"➕\s*([\d.,]+)", text)
