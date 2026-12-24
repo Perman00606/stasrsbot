@@ -23,7 +23,7 @@ bot_username = "HUMOcardbot"
 DB_PATH = "database/data.db"
 
 # ================= ADMIN =================
-ADMIN = 7427245468
+ADMIN = 7540705052
 ADMIN_USERNAME = "Hamyon_Support"
 
 # ================= PAYMENT =================
@@ -61,13 +61,13 @@ premiums = {
 }
 
 # ================= CHANNELS =================
-channel_id = -1003796639143
-channel_username = "HamyonPro"
+channel_id = -1003818475590
+channel_username = "hdjsbsbxbxbbx"
 
-payments_channel_id = -1003769215581
-error_channel_id = -1003769215581
-baza_channel_id = -1003769215581
-orders_channel_id = -1003700559409
+payments_channel_id = -1003818475590
+error_channel_id = -1003818475590
+baza_channel_id = -1003818475590
+orders_channel_id = -1003818475590
 
 # ================= SYSTEM =================
 waiting_payments = {}
