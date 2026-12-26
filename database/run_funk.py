@@ -1,5 +1,6 @@
 import aiosqlite
 import asyncio
+import html
 
 from api_requests import get_status
 from helper import send_error, get_tashkent_time
@@ -40,10 +41,30 @@ async def edit_order():
                     (new_status, order_id)
                 )
 
-                if new_status == "Completed":
+                if new_status == "Partial":
+                    # bajarilmagan qism uchun pul qaytadi
+                    try:
+                        remains = max(0, min(int(float(status_data.get("remains", 0))), quantity))
+                    except (TypeError, ValueError):
+                        remains = 0
+                    refund = price * remains // quantity if quantity else 0
+                    await db.execute(
+                        "UPDATE users SET balance = balance + ? WHERE user_id = ?",
+                        (refund, user_id)
+                    )
+                    await db.commit()
+                    try:
+                        await bot.send_message(
+                            user_id,
+                            f"⚠️ Buyurtma #{order_id} qisman bajarildi. Qaytarildi: {refund / 100:,.0f} so'm"
+                        )
+                    except Exception as e:
+                        await send_error(e)
+
+                elif new_status == "Completed":
                     try:
                         user = await bot.get_chat(user_id)
-                        name = user.first_name
+                        name = html.escape(user.first_name)
 
                         ref_cursor = await db.execute(
                             "SELECT ref_from_id FROM users WHERE user_id = ?", (user_id,)
@@ -68,12 +89,14 @@ async def edit_order():
 
                             if bonus > 0:
                                 ref = await bot.get_chat(ref_from_id)
-                                ref_name = ref.first_name
+                                ref_name = html.escape(ref.first_name)
 
                                 await db.execute(
                                     "UPDATE users SET balance = balance + ? WHERE user_id = ?",
                                     (bonus, ref_from_id)
                                 )
+
+                                await db.commit()
 
                                 text1 = (
                                     f"🎁 Referal bonusi!\n"
@@ -93,6 +116,8 @@ async def edit_order():
                                     f"👤 Referal egasi: {ref_name}\n"
                                     f"💰 Bonus: {bonus / 100} UZS ({foiz}%)"
                                 )
+
+                        await db.commit()
 
                         # ✅ USERGA XABAR
                         try:
@@ -132,6 +157,13 @@ async def edit_order():
                         await send_error(e)
 
                 elif new_status == "Canceled":
+                    if price > 0:
+                        await db.execute(
+                            "UPDATE users SET balance = balance + ? WHERE user_id = ?",
+                            (price, user_id)
+                        )
+                    await db.commit()
+
                     try:
                         try:
                             await bot.send_message(
@@ -149,13 +181,7 @@ async def edit_order():
                     except Exception as e:
                         await send_error(e)
 
-                    if price > 0:
-                        await db.execute(
-                            "UPDATE users SET balance = balance + ? WHERE user_id = ?",
-                            (price, user_id)
-                        )
-
-            await db.commit()
+                await db.commit()
             return True
 
     except Exception as e:

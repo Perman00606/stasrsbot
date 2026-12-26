@@ -10,8 +10,9 @@ from api_requests import send_order
 from texts.user import msg3, msg7, msg8, msg10, msg11, msg12, msg13, msg25
 
 from keyboards.user import stars_kb, star_kb, star_buy_confirm_kb, back_kb2
-from database.requests import get_user, sub_balance, add_balance, add_order
-from config import star_rate, min_star, max_star
+from database.requests import get_user, sub_balance, add_balance, add_order, set_status
+from config import star_rate, min_star, max_star, ADMIN
+from loader import bot
 from avtopay import check_username
 from helper import send_error
 
@@ -134,6 +135,8 @@ async def buy_stars_def7(callback: CallbackQuery, state: FSMContext):
         price = star * star_rate
         username = data.get('username')
         user_id = callback.from_user.id
+        # ikki marta bosilganda ikkinchi buyurtma ketmasin
+        await state.set_state(None)
 
         user = await get_user(user_id)
         balance = user['balance'] / 100
@@ -162,6 +165,21 @@ async def buy_stars_def7(callback: CallbackQuery, state: FSMContext):
 
             await callback.message.edit_text(msg13.format(order_id=order_id))
             await state.clear()
+        elif result.get("uncertain"):
+            # buyurtma ketgan bo'lishi mumkin: pulni qaytarmasdan admin tekshiradi
+            order_id = await add_order(
+                user_id, product='buy_star', order_id=None,
+                link=username, quantity=star, price=price * 100
+            )
+            await set_status(order_id, "Check")
+            await callback.message.edit_text(
+                f"⏳ Buyurtma #{order_id} tekshirilmoqda. Admin tez orada javob beradi."
+            )
+            await state.clear()
+            await bot.send_message(
+                ADMIN,
+                f"⚠️ Buyurtma #{order_id}: API javobi noaniq. Admin panel → Tekshiruvdagilar."
+            )
         else:
             await add_balance(user_id, price * 100)
             await callback.answer("Xatolik yuz berdi", show_alert=True)

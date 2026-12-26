@@ -1,5 +1,7 @@
 #handlers/user/start.py
 
+import html
+
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery
 from aiogram.filters import CommandStart, CommandObject
@@ -27,7 +29,7 @@ async def start(message: Message, command: CommandObject):
         subs = await is_subscribed(user_id)
         if subs:
             await message.answer(
-                msg1.format(fullname=message.from_user.full_name),
+                msg1.format(fullname=html.escape(message.from_user.full_name)),
                 reply_markup=main_menu_kb()
             )
         else:
@@ -41,7 +43,7 @@ async def start(message: Message, command: CommandObject):
 async def main_menu(callback: CallbackQuery):
     try:
         await callback.message.edit_text(
-            msg1.format(fullname=callback.from_user.first_name),
+            msg1.format(fullname=html.escape(callback.from_user.first_name)),
             reply_markup=main_menu_kb()
         )
     except Exception as e:
@@ -54,7 +56,7 @@ async def subscribeddef(callback: CallbackQuery):
         subs = await is_subscribed(callback.from_user.id)
         if subs:
             await callback.message.edit_text(
-                msg1.format(fullname=callback.from_user.first_name),
+                msg1.format(fullname=html.escape(callback.from_user.first_name)),
                 reply_markup=main_menu_kb()
             )
         else:

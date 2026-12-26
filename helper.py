@@ -55,6 +55,7 @@ def translate_status(status: str) -> str:
         "Processing": "🔄 Jarayonda",
         "Pending": "⏳ Kutilmoqda",
         "Canceled": "❌ Bekor qilindi",
-        "Partial": "⚠️ Qisman bajarildi"
+        "Partial": "⚠️ Qisman bajarildi",
+        "Check": "🔎 Tekshirilmoqda"
     }
     return status_map.get(status.strip(), status)

@@ -64,8 +64,9 @@ premiums = {
 channel_id = -1003818475590
 channel_username = "hdjsbsbxbxbbx"
 
-payments_channel_id = -1003818475590
-error_channel_id = -1003818475590
+# Cheklar va xatoliklar faqat adminga (kanal obunachilari ko'rmasligi kerak)
+payments_channel_id = ADMIN
+error_channel_id = ADMIN
 baza_channel_id = -1003818475590
 orders_channel_id = -1003818475590
 

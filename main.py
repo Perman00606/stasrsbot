@@ -10,14 +10,19 @@ import aiohttp
 from loader import bot, dp
 
 from database.requests import create_table
+from database.backup import restore_db, backup_db, backup_loop
+from middlewares import BanMiddleware
 from database.run_funk import order_updater
 from avtopay import run_userbot
-from handlers.admin import tolovtasdiqlash, user_control
+from handlers.admin import tolovtasdiqlash, user_control, panel
 from handlers.user import start, buy_stars, buy_premium, kabinet, referal, hisobtoldirish, orders, sell_stars
 
 
 
 
+dp.update.outer_middleware(BanMiddleware())
+
+dp.include_router(panel.admin_router)
 dp.include_router(tolovtasdiqlash.admin_router)
 dp.include_router(user_control.admin_router)
 
@@ -49,13 +54,21 @@ async def keep_awake():
 
 
 async def main():
+    await restore_db()
     await create_table()
+
+    asyncio.create_task(backup_loop())
 
     asyncio.create_task(run_userbot())
     asyncio.create_task(order_updater())
     keeper = asyncio.create_task(keep_awake())
 
-    await dp.start_polling(bot)
+    try:
+        await dp.start_polling(bot, close_bot_session=False)
+    finally:
+        # qayta deploy oldidan oxirgi zaxira
+        await backup_db()
+        await bot.session.close()
 
 
 

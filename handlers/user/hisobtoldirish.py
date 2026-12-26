@@ -157,6 +157,10 @@ async def avto_amount_handler(message: Message, state: FSMContext):
             komissiya = random.randint(1, n) * 100
             amount_gross = amount_net + komissiya
 
+        if amount_gross in waiting_payments:
+            await message.answer("⏳ Hozir navbat band. 5 daqiqadan keyin urinib ko'ring.")
+            return
+
         created_time = time.time()
         key = amount_gross
 

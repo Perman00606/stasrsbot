@@ -84,15 +84,18 @@ async def handler(event):
         key = amount_gross
 
         if key in waiting_payments:
-            data = waiting_payments[key]
+            # bir to'lov ikki marta yozilmasin
+            data = waiting_payments.pop(key)
 
             user_id = data["user_id"]
             amount_net = data["amount_net"]
 
             try:
-                await add_payment(user_id, amount_net)
+                if not await add_payment(user_id, amount_net):
+                    raise RuntimeError(f"To'lov yozilmadi: {user_id}, {amount_net / 100} so'm")
             except Exception as e:
                 await send_error(e)
+                return
 
             try:
                 await bot.send_message(
@@ -101,8 +104,6 @@ async def handler(event):
                 )
             except Exception as e:
                 await send_error(e)
-
-            del waiting_payments[key]
 
     except Exception as e:
         await send_error(e)

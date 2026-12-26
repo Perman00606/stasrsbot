@@ -21,12 +21,12 @@ async def smm_requests(action=None, **kwargs):
                     try:
                         return json.loads(text)
                     except json.JSONDecodeError:
-                        return {"error": "Invalid JSON", "raw": text[:200]}
+                        return {"error": "Invalid JSON", "raw": text[:200], "uncertain": True}
                 else:
-                    return {"error": f"HTTP {response.status}", "raw": text[:200]}
+                    return {"error": f"HTTP {response.status}", "raw": text[:200], "uncertain": True}
 
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": str(e) or type(e).__name__, "uncertain": True}
 
 
 async def send_order(service, link, quantity):
@@ -35,3 +35,6 @@ async def send_order(service, link, quantity):
 
 async def get_status(order_id):
     return await smm_requests("status", order=order_id)
+
+async def get_balance():
+    return await smm_requests("balance")

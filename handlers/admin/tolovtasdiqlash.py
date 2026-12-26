@@ -4,7 +4,7 @@ from aiogram import F, Router
 from aiogram.types import CallbackQuery
 from loader import bot
 from filters import AdminFilter
-from database.requests import add_payment
+from database.requests import add_payment, claim_receipt
 from texts.admin import text2, text3, text4, text5
 from helper import send_error
 
@@ -18,7 +18,13 @@ async def confirm_payment(callback: CallbackQuery):
         _, user_id, amount = callback.data.split(":")
         user_id, amount = int(user_id), int(amount)
 
-        await add_payment(user_id, amount * 100)
+        if not await claim_receipt(callback.message.chat.id, callback.message.message_id):
+            await callback.answer("Bu chek allaqachon ko'rilgan", show_alert=True)
+            return
+
+        if not await add_payment(user_id, amount * 100):
+            await callback.answer("Foydalanuvchi bazada yo'q, pul qo'shilmadi", show_alert=True)
+            return
 
         await callback.message.edit_caption(
             caption=text2.format(user_id=user_id, amount=amount),
@@ -37,6 +43,10 @@ async def cancel_payment(callback: CallbackQuery):
     try:
         _, user_id, amount = callback.data.split(":")
         user_id, amount = int(user_id), int(amount)
+
+        if not await claim_receipt(callback.message.chat.id, callback.message.message_id):
+            await callback.answer("Bu chek allaqachon ko'rilgan", show_alert=True)
+            return
 
         await callback.message.edit_caption(
             caption=text3.format(user_id=user_id, amount=amount),

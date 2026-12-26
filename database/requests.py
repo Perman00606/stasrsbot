@@ -43,6 +43,13 @@ async def create_table():
             status TEXT DEFAULT 'Pending',
             created_at DATETIME DEFAULT (datetime('now', '+5 hours'))
         )""")
+        # tasdiqlangan/bekor qilingan cheklar (ikki marta bosishdan himoya)
+        await db.execute("""
+        CREATE TABLE IF NOT EXISTS receipts (
+            chat_id INTEGER,
+            message_id INTEGER,
+            PRIMARY KEY (chat_id, message_id)
+        )""")
         await db.commit()
 
 
@@ -265,3 +272,76 @@ async def get_order(order_id: int):
         
         
         
+
+
+# =======================
+# Admin panel
+# =======================
+async def fetch(sql: str, params: tuple = ()):
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(sql, params)
+        return await cursor.fetchall()
+
+
+async def claim_receipt(chat_id: int, message_id: int) -> bool:
+    """Chek birinchi marta ko'rilayotgan bo'lsa True"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "INSERT OR IGNORE INTO receipts (chat_id, message_id) VALUES (?, ?)",
+            (chat_id, message_id)
+        )
+        await db.commit()
+        return cursor.rowcount == 1
+
+
+async def toggle_ban(user_id: int):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("UPDATE users SET banned = 1 - banned WHERE user_id = ?", (user_id,))
+        await db.commit()
+    rows = await fetch("SELECT banned FROM users WHERE user_id = ?", (user_id,))
+    return rows[0][0] if rows else None
+
+
+async def is_banned(user_id: int) -> bool:
+    rows = await fetch("SELECT banned FROM users WHERE user_id = ?", (user_id,))
+    return bool(rows and rows[0][0])
+
+
+async def get_stats():
+    today = "date('now', '+5 hours')"
+    rows = await fetch(f"""SELECT
+        (SELECT COUNT(*) FROM users),
+        (SELECT COUNT(*) FROM users WHERE date(created_at) = {today}),
+        (SELECT COUNT(*) FROM users WHERE banned = 1),
+        (SELECT COALESCE(SUM(balance), 0) FROM users),
+        (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE date(created_at) = {today}),
+        (SELECT COALESCE(SUM(amount), 0) FROM payments),
+        (SELECT COUNT(*) FROM orders WHERE date(created_at) = {today}),
+        (SELECT COUNT(*) FROM orders),
+        (SELECT COUNT(*) FROM orders WHERE status = 'Check')""")
+    keys = ("users", "users_today", "banned", "balances", "pay_today",
+            "pay_all", "orders_today", "orders_all", "check")
+    return dict(zip(keys, rows[0]))
+
+
+async def resolve_check_order(order_id: int, refund: bool):
+    """'Check' holatidagi buyurtmani yopadi. (user_id, price) yoki None qaytaradi"""
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "UPDATE orders SET status = ? WHERE id = ? AND status = 'Check'",
+            ("Canceled" if refund else "Completed", order_id)
+        )
+        if cursor.rowcount != 1:
+            return None
+        cursor = await db.execute("SELECT user_id, price FROM orders WHERE id = ?", (order_id,))
+        user_id, price = await cursor.fetchone()
+        if refund:
+            await db.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (price, user_id))
+        await db.commit()
+        return user_id, price
+
+
+async def set_status(order_id: int, status: str):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
+        await db.commit()
