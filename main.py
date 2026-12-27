@@ -8,6 +8,7 @@ import os
 import aiohttp
 
 from loader import bot, dp
+from kino import run_kino
 
 from database.requests import create_table
 from database.backup import restore_db, backup_db, backup_loop
@@ -62,10 +63,15 @@ async def main():
     asyncio.create_task(run_userbot())
     asyncio.create_task(order_updater())
     keeper = asyncio.create_task(keep_awake())
+    kino_token = os.getenv("KINO_BOT_TOKEN")
+    kino = asyncio.create_task(run_kino(kino_token)) if kino_token else None
 
     try:
         await dp.start_polling(bot, close_bot_session=False)
     finally:
+        if kino:
+            kino.cancel()
+            await asyncio.gather(kino, return_exceptions=True)
         # qayta deploy oldidan oxirgi zaxira
         await backup_db()
         await bot.session.close()
